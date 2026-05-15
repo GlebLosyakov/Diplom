@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Тестовый сайт клиента</title>
+    <style>
+        body { font-family: sans-serif; text-align: center; padding-top: 50px; }
+        #main-btn { padding: 15px 30px; font-size: 18px; cursor: pointer; border: 1px solid #ccc; }
+    </style>
+    <script>
+        // Universal A/B Testing Loader
+(function() {
+    const SERVER_URL = "http://127.0.0.1:8000"; // Адрес вашего API
+    const userId = localStorage.getItem('ab_user_id') || 'u_' + Math.random().toString(36).substr(2, 9);
+    localStorage.setItem('ab_user_id', userId);
+    // Добавь этот блок внутрь <script> в файле test_client.html
+    window.addEventListener('message', function (event) {
+        // Проверяем, что это сообщение для обновления превью
+        if (event.data.type === 'preview_update') {
+            const { selector, text, style } = event.data;
+            const elements = document.querySelectorAll(selector);
+
+            elements.forEach(el => {
+                // Применяем текст, если он передан
+                if (text !== undefined) el.innerText = text;
+                // Применяем стили (дописываем их к текущим)
+                if (style) el.style.cssText += style;
+            });
+        }
+    });
+
+
+    async function init() {
+        try {
+            // Запрашиваем конфиг для текущего домена/страницы
+            const response = await fetch(`${SERVER_URL}/client_config?url=${encodeURIComponent(window.location.href)}&user_id=${userId}`);
+            const config = await response.json();
+
+            if (!config.active_experiments) return;
+
+            config.active_experiments.forEach(exp => {
+                const variant = exp.variant;
+                
+                exp.changes.forEach(change => {
+                    const elements = document.querySelectorAll(change.selector);
+                    elements.forEach(el => {
+                        // Применяем изменения в зависимости от типа
+                        if (change.type === 'text' || change.change_type === 'text') {
+                            el.innerText = change.value || (variant === 'B' ? change.value_b : change.value_a);
+                        }
+
+                        if (change.type === 'style' || change.change_type === 'style') {
+                            const styleVal = change.value || (variant === 'B' ? change.value_b : change.value_a);
+                            if (styleVal) el.style.cssText += styleVal;
+                        }
+
+                        // Трекинг клика (навешиваем только один раз)
+                        if (!el.dataset.abTracked) {
+                            el.addEventListener('click', () => {
+                                fetch(`${SERVER_URL}/log_event`, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json' },
+                                    body: JSON.stringify({
+                                        user_id: userId,
+                                        experiment_name: exp.name,
+                                        variation: variant,
+                                        event_type: "click"
+                                    })
+                                });
+                            });
+                            el.dataset.abTracked = "true";
+                        }
+                    });
+                });
+
+                // Логируем просмотр (один раз для каждого теста)
+                fetch(`${SERVER_URL}/log_event`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_id: userId,
+                        experiment_name: exp.name,
+                        variation: variant,
+                        event_type: "view"
+                    })
+                });
+            });
+        } catch (e) {
+            console.error("A/B Platform failed to load:", e);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+    </script>
+</head>
+<body>
+    <h1>Страница проверки A/B теста</h1>
+    <p>Текущий тест: <b id="exp-display">...</b></p>
+    
+    <button id="main-btn">Кнопка действия</button>
+
+    
+</body>
+</html>

@@ -1,0 +1,196 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Страница-1" id="20lGEM9Q8r9SHLsFy-QU">
+    <mxGraphModel dx="2020" dy="1180" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-1" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=65;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);" value="Пользователь (Браузер)" vertex="1">
+          <mxGeometry height="1117" width="195" x="39" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-2" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=65;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);" value="FastAPI Сервер" vertex="1">
+          <mxGeometry height="1117" width="150" x="350" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-3" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=65;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);" value="Engine" vertex="1">
+          <mxGeometry height="1117" width="150" x="610" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-4" parent="1" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;container=1;dropTarget=0;collapsible=0;recursiveResize=0;outlineConnect=0;portConstraint=eastwest;newEdgeStyle={&quot;edgeStyle&quot;:&quot;elbowEdgeStyle&quot;,&quot;elbow&quot;:&quot;vertical&quot;,&quot;curved&quot;:0,&quot;rounded&quot;:0};size=65;fillColor=light-dark(#eeeeee,#1f2020);strokeColor=light-dark(#999999,#cccccc);fontColor=light-dark(#333333,#cccccc);" value="База Данных" vertex="1">
+          <mxGeometry height="1117" width="164" x="880" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-5" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-24" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;endArrow=block;entryX=0;entryY=0;entryDx=0;entryDy=0;exitX=1;exitY=0;exitDx=0;exitDy=0;entryPerimeter=0;" target="CUlAsi6SweEEPtgsaEbL-25" value="Отправка запроса на сервер">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="313.61" y="200" />
+            </Array>
+            <mxPoint x="153" y="200" as="sourcePoint" />
+            <mxPoint x="384" y="200" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-6" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-25" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;endArrow=block;entryX=0;entryY=0;entryDx=0;entryDy=0;exitX=1.007;exitY=0.053;exitDx=0;exitDy=0;exitPerimeter=0;" target="CUlAsi6SweEEPtgsaEbL-26" value="Запрос эксперимента и UI-изменений">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="765.5" y="220" />
+            </Array>
+            <mxPoint x="450.5" y="220" as="sourcePoint" />
+            <mxPoint x="919.5" y="220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-7" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-26" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;dashPattern=2 3;endArrow=open;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=0.993;entryY=0.218;entryDx=0;entryDy=0;entryPerimeter=0;endFill=0;" target="CUlAsi6SweEEPtgsaEbL-25" value="Отправка объектов Experiment и UIChange">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="769" y="280" />
+            </Array>
+            <mxPoint x="910" y="280" as="sourcePoint" />
+            <mxPoint x="468" y="278" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-8" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-25" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;endArrow=block;exitX=1.033;exitY=0.36;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0;entryDx=0;entryDy=0;" target="CUlAsi6SweEEPtgsaEbL-30" value="Отправка запроса к &quot;движку&quot;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="560" y="330" />
+            </Array>
+            <mxPoint x="461" y="333" as="sourcePoint" />
+            <mxPoint x="660" y="334" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-9" edge="1" parent="1" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;endArrow=block;entryX=0;entryY=0;entryDx=0;entryDy=0;" target="CUlAsi6SweEEPtgsaEbL-31" value="Запрос текущей статистики (Stats)">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="797.5" y="356.5" />
+            </Array>
+            <mxPoint x="697.5" y="356.5" as="sourcePoint" />
+            <mxPoint x="937.5" y="356.5" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-10" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-31" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;dashPattern=2 3;endArrow=open;endFill=0;exitX=-0.073;exitY=0.994;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.007;entryY=0.793;entryDx=0;entryDy=0;entryPerimeter=0;" target="CUlAsi6SweEEPtgsaEbL-30" value="Отправка информации &#xa;о просмотрах и кликах групп A/B">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="830" y="410" />
+            </Array>
+            <mxPoint x="940" y="410" as="sourcePoint" />
+            <mxPoint x="710" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-11" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-30" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;dashPattern=2 3;endArrow=open;endFill=0;entryX=1.033;entryY=0.615;entryDx=0;entryDy=0;entryPerimeter=0;convertToSvg=0;exitX=0;exitY=1;exitDx=0;exitDy=0;" target="CUlAsi6SweEEPtgsaEbL-25" value="Отправка информации &#xa;о выбранном варианте">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="604.11" y="430" />
+            </Array>
+            <mxPoint x="670" y="430" as="sourcePoint" />
+            <mxPoint x="440" y="430" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-12" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-2" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;endArrow=block;entryX=0;entryY=0;entryDx=0;entryDy=0;" target="CUlAsi6SweEEPtgsaEbL-32" value="Запись информации в БД">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="440" y="480" />
+            </Array>
+            <mxPoint x="478" y="481" as="sourcePoint" />
+            <mxPoint x="940" y="480" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-13" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-32" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;dashPattern=2 3;endArrow=open;endFill=0;entryX=1.02;entryY=0.885;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0;exitY=1;exitDx=0;exitDy=0;" value="Отправка информации об успешности выполнения операции">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="760.43" y="540" />
+            </Array>
+            <mxPoint x="939.5" y="540" as="sourcePoint" />
+            <mxPoint x="437.5000000000001" y="540.875" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-14" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-25" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;dashPattern=2 3;endArrow=open;entryX=0.922;entryY=0.999;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0;exitY=1;exitDx=0;exitDy=0;endFill=0;" target="CUlAsi6SweEEPtgsaEbL-24" value="Отправка данных об эксперименте">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="172" y="574" />
+            </Array>
+            <mxPoint x="347" y="576" as="sourcePoint" />
+            <mxPoint x="150" y="569" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-16" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-27" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;endArrow=block;exitX=1.011;exitY=0.318;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0;entryY=0;entryDx=0;entryDy=0;" target="CUlAsi6SweEEPtgsaEbL-28" value="Запрос на добавление данных в БД">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="300" y="870" />
+            </Array>
+            <mxPoint x="160" y="870" as="sourcePoint" />
+            <mxPoint x="400" y="870" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-17" edge="1" parent="1" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;endArrow=block;entryX=0;entryY=0;entryDx=0;entryDy=0;" target="CUlAsi6SweEEPtgsaEbL-29" value="Запись информации в БД">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="763.5" y="910" />
+            </Array>
+            <mxPoint x="437.5" y="910" as="sourcePoint" />
+            <mxPoint x="937.5" y="910" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-18" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-29" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;dashPattern=2 3;endArrow=open;endFill=0;exitX=0;exitY=1;exitDx=0;exitDy=0;entryX=1.058;entryY=0.707;entryDx=0;entryDy=0;entryPerimeter=0;" target="CUlAsi6SweEEPtgsaEbL-28" value="Отправка информации об успешности выполнения операции">
+          <mxGeometry relative="1" x="0.0204" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="769" y="990" />
+            </Array>
+            <mxPoint x="949.5" y="1000" as="sourcePoint" />
+            <mxPoint x="450" y="990" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-20" parent="1" style="fillColor=#ffff88;strokeColor=#9E916F;fontColor=light-dark(#333333,#cccccc);" value="Процесс инициализации (Просмотр)" vertex="1">
+          <mxGeometry height="49" width="908" x="112" y="95" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-21" parent="1" style="fillColor=#ffff88;strokeColor=#9E916F;fontColor=light-dark(#333333,#cccccc);" value="JS применяет стили к кнопке" vertex="1">
+          <mxGeometry height="49" width="234" x="20" y="664" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-22" parent="1" style="fillColor=#ffff88;strokeColor=#9E916F;fontColor=light-dark(#333333,#cccccc);" value="Процесс взаимодействия (Клик)" vertex="1">
+          <mxGeometry height="49" width="908" x="112" y="713" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-24" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="375" width="25" x="122" y="199" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-25" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="375" width="25" x="412.5" y="199" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-27" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="250" width="25" x="124.5" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-26" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="60" width="25" x="949.5" y="220" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-15" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-27" style="curved=1;endArrow=block;rounded=0;exitX=1;exitY=0;exitDx=0;exitDy=0;entryX=1.007;entryY=0.132;entryDx=0;entryDy=0;entryPerimeter=0;" target="CUlAsi6SweEEPtgsaEbL-27" value="Пользователь нажимает на кнопку">
+          <mxGeometry relative="1" x="-0.0643" y="28" as="geometry">
+            <mxPoint as="offset" />
+            <Array as="points">
+              <mxPoint x="211.57" y="790" />
+              <mxPoint x="211.57" y="820" />
+            </Array>
+            <mxPoint x="159.99857142857144" y="790" as="sourcePoint" />
+            <mxPoint x="159.99857142857144" y="820" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-28" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="170" width="25" x="412.5" y="870" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-19" edge="1" parent="1" source="CUlAsi6SweEEPtgsaEbL-28" style="verticalAlign=bottom;edgeStyle=elbowEdgeStyle;elbow=vertical;curved=0;rounded=0;dashed=1;dashPattern=2 3;endArrow=open;strokeColor=default;endFill=0;entryX=1;entryY=1;entryDx=0;entryDy=0;exitX=0;exitY=1;exitDx=0;exitDy=0;" target="CUlAsi6SweEEPtgsaEbL-27" value="Отправка информации об успешности &#xa;выполнения операции">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="280" y="1040" />
+            </Array>
+            <mxPoint x="390" y="1030" as="sourcePoint" />
+            <mxPoint x="160" y="1030" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-29" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="80" width="25" x="949.5" y="910" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-30" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="100" width="25" x="672.5" y="330" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-31" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="53.5" width="25" x="949.5" y="356.5" as="geometry" />
+        </mxCell>
+        <mxCell id="CUlAsi6SweEEPtgsaEbL-32" parent="1" style="rounded=0;whiteSpace=wrap;html=1;" value="" vertex="1">
+          <mxGeometry height="60" width="25" x="949.5" y="480" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
