@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Тестовый сайт клиента (Страница А/Б теста)</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            text-align: center;
+            padding-top: 100px;
+            background-color: #f8f9fa;
+        }
+
+        /* Наш целевой элемент для тестирования */
+        #main-btn {
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            border: 2px solid #ccc;
+            background-color: #f1f1f1;
+            color: #333;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+    </style>
+
+    <script>
+        (function () {
+            // Укажи точный URL твоего FastAPI бэкенда.
+            // Если тестируешь локально, оставь http://127.0.0.1:8000
+            const SERVER_URL = "http://127.0.0.1:8000";
+
+            // Генерация или получение постоянного ID пользователя
+            const userId = localStorage.getItem('ab_user_id') || 'u_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('ab_user_id', userId);
+
+            // Функция инициализации платформы
+            async function init() {
+                try {
+                    // Запрашиваем конфигурацию для текущей страницы
+                    const currentUrl = window.location.href;
+                    const response = await fetch(`${SERVER_URL}/client_config?url=${encodeURIComponent(currentUrl)}&user_id=${userId}`);
+
+                    if (!response.ok) return;
+                    const data = await response.json();
+
+                    // Если нет активных экспериментов, прерываем выполнение
+                    if (!data.active_experiments || data.active_experiments.length === 0) {
+                        console.log("A/B Platform: Нет активных экспериментов для этой страницы.");
+                        document.getElementById('exp-display').innerText = "Нет активных тестов (Оригинал)";
+                        return;
+                    }
+
+                    // Проходимся по всем активным экспериментам, пришедшим с сервера
+                    data.active_experiments.forEach(exp => {
+                        const variant = exp.variant; // "A" или "B"
+
+                        // Выводим отладочную информацию на экран (можно удалить в продакшене)
+                        const displayEl = document.getElementById('exp-display');
+                        if (displayEl) {
+                            displayEl.innerText = `${exp.name} (Ваш вариант: ${variant})`;
+                        }
+
+                        // Если выпал вариант B — применяем изменения UI
+                        if (variant === 'B' && exp.changes) {
+                            exp.changes.forEach(change => {
+                                const elements = document.querySelectorAll(change.selector);
+                                elements.forEach(el => {
+                                    // Если тип изменения - текст, меняем innerText
+                                    if (change.change_type === 'text' || !change.change_type) {
+                                        el.innerText = change.value_b;
+                                    }
+                                    // Если тип изменения - стиль (например, background-color: red)
+                                    else if (change.change_type === 'style') {
+                                        el.style.cssText = change.value_b;
+                                    }
+                                });
+                            });
+                        }
+
+                        // НАВЕШИВАНИЕ ТРЕКИНГА КЛИКОВ (для всех вариантов A и B)
+                        if (exp.changes) {
+                            exp.changes.forEach(change => {
+                                const elements = document.querySelectorAll(change.selector);
+                                elements.forEach(el => {
+                                    // Проверяем, чтобы не вешать событие дважды
+                                    if (!el.dataset.abTracked) {
+                                        el.addEventListener('click', function () {
+                                            fetch(`${SERVER_URL}/log_event`, {
+                                                method: 'POST',
+                                                headers: { 'Content-Type': 'application/json' },
+                                                body: JSON.stringify({
+                                                    user_id: userId,
+                                                    experiment_name: exp.name,
+                                                    variation: variant,
+                                                    event_type: "click"
+                                                })
+                                            }).catch(err => console.error("Ошибка отправки клика:", err));
+                                        });
+                                        el.dataset.abTracked = "true";
+                                    }
+                                });
+                            });
+                        }
+
+                        // АВТОМАТИЧЕСКИЙ ЛОГ ПРОСМОТРА (View)
+                        fetch(`${SERVER_URL}/log_event`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                user_id: userId,
+                                experiment_name: exp.name,
+                                variation: variant,
+                                event_type: "view"
+                            })
+                        }).catch(err => console.error("Ошибка отправки просмотра:", err));
+                    });
+
+                } catch (e) {
+                    console.error("A/B Platform не смогла загрузиться:", e);
+                }
+            }
+
+            // Слушаем PostMessage события от панели администратора (для режима Preview в iframe)
+            window.addEventListener('message', function (event) {
+                if (event.data.type === 'preview_update') {
+                    const { selector, text, style } = event.data;
+                    const elements = document.querySelectorAll(selector);
+                    elements.forEach(el => {
+                        if (text !== undefined) el.innerText = text;
+                        if (style !== undefined) el.style.cssText = style;
+                    });
+                }
+            });
+
+            // Запуск скрипта после загрузки DOM дерева
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+        })();
+    </script>
+</head>
+
+<body>
+    <h1>Страница проверки A/B теста</h1>
+    <p>Текущий статус: <b id="exp-display">Загрузка платформы...</b></p>
+
+    <br><br>
+    <button id="main-btn">Кнопка действия</button>
+</body>
+
+</html>

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A/B Аналитика — Дипломный проект</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { background-color: #f4f7f6; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .container { max-width: 1000px; margin-top: 30px; }
+        
+        /* Навигация */
+        .nav-tabs { border-bottom: 2px solid #dee2e6; margin-bottom: 25px; }
+        .tab-link { 
+            border: none; background: none; padding: 10px 20px; 
+            font-weight: 600; color: #6c757d; transition: 0.3s; 
+        }
+        .tab-link.active { color: #007bff; border-bottom: 3px solid #007bff; }
+        
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s; }
+
+        /* Карточки статистики */
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .card { 
+            background: white; padding: 20px; border-radius: 12px; 
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05); border: none; 
+        }
+        .cr-value { font-size: 2.5rem; font-weight: bold; color: #2c3e50; }
+        .details { font-size: 0.9rem; color: #7f8c8d; margin-top: 5px; }
+        
+        /* Список тестов */
+        .exp-item { 
+            background: white; padding: 15px; border-radius: 8px; 
+            margin-bottom: 10px; display: flex; justify-content: space-between; 
+            align-items: center; border: 1px solid #e0e0e0;
+        }
+
+        #status-badge { font-size: 0.8rem; padding: 5px 10px; border-radius: 15px; margin-top: 10px; display: inline-block; }
+        .bg-success-light { background: #d4edda; color: #155724; }
+        .bg-secondary-light { background: #e2e3e5; color: #383d41; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="mb-4">
+        <h2 class="fw-bold text-dark">A/B Testing Platform</h2>
+        <p class="text-muted">Система анализа пользовательских интерфейсов</p>
+    </header>
+
+    <div class="nav-tabs">
+        <button class="tab-link active" onclick="openTab(event, 'analytics')">Аналитика</button>
+        <button class="tab-link" onclick="openTab(event, 'manage')">Управление тестами</button>
+        <button class="tab-link" onclick="openTab(event, 'planning')">Планирование</button>
+    </div>
+
+    <div id="analytics" class="tab-content active">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 id="current-exp-title">Текущий тест: real_test</h4>
+            <button class="btn btn-outline-primary btn-sm" onclick="updateStats()">Обновить данные</button>
+        </div>
+        <div id="bayesian-results" style="margin-top: 20px; padding: 15px; border-radius: 8px; background-color: #f0f7ff;">
+            <h4>Байесовский анализ:</h4>
+            <p>Вероятность успеха варианта B: <span id="prob-value">0</span>%</p>
+            <p><strong>Вердикт:</strong> <span id="bayesian-verdict">Ожидание данных...</span></p>
+        </div>
+        <div class="mb-4 d-flex align-items-center gap-2">
+            <span>Сегментация:</span>
+            <select id="deviceFilter" class="form-select w-auto" onchange="updateStats()">
+                <option value="all">Все устройства</option>
+                <option value="desktop">🖥 Desktop</option>
+                <option value="mobile">📱 Mobile</option>
+            </select>
+        </div>
+        
+        
+        
+        <div class="stats-grid">
+            <div class="card" id="cardA">
+                <h5 class="text-muted">Вариант A (Control)</h5>
+                <div id="statsA" class="cr-value">0%</div>
+                <div id="detailsA" class="details">Загрузка данных...</div>
+            </div>
+            <div class="card" id="cardB">
+                <h5 class="text-muted">Вариант B (Test)</h5>
+                <div id="statsB" class="cr-value">0%</div>
+                <div id="detailsB" class="details">Загрузка данных...</div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <h5>Кривая конверсии</h5>
+            <canvas id="conversionChart" height="100"></canvas>
+            <div id="status-badge" class="bg-secondary-light">Статус значимости: Ожидание данных</div>
+        </div>
+    </div>
+    <div id="planning" class="tab-content">
+            <div class="card">
+                <h5>Калькулятор размера выборки</h5>
+                <p class="text-muted">Рассчитайте, сколько пользователей нужно для теста</p>
+                
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Базовая конверсия (%)</label>
+                        <input type="number" id="baseCR" class="form-control" value="10">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ожидаемый эффект (MDE, %)</label>
+                        <input type="number" id="targetMDE" class="form-control" value="2">
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-primary w-100" onclick="calcDuration()">Рассчитать выборку</button>
+                    </div>
+                </div>
+
+                <div id="calc-result" class="mt-4 p-3 border rounded d-none bg-light">
+                    <h6 class="fw-bold">Результат:</h6>
+                    <p>Нужно пользователей на каждый вариант: <span id="res-per-var" class="badge bg-primary">0</span></p>
+                    <p>Всего пользователей для теста: <span id="res-total" class="badge bg-dark">0</span></p>
+                    <small class="text-muted">Расчет произведен при стандартных параметрах: α=0.05, Power=0.8</small>
+                </div>
+            </div>
+        </div>
+    <div id="manage" class="tab-content">
+        <div class="card mb-4">
+            <h5>Создать новый эксперимент</h5>
+            <div class="input-group mt-3">
+                <input type="text" id="newExpName" class="form-control" placeholder="Название эксперимента (например, button_color)">
+                <button class="btn btn-success" onclick="createNewExperiment()">Создать</button>
+            </div>
+        </div>
+
+        <div id="experimentsList">
+            </div>
+    </div>
+</div>
+
+<script>
+    const API_URL = "http://127.0.0.1:8000";
+    window.EXPERIMENT_NAME = "real_test";
+    let myChart;
+
+    // Переключение вкладок
+    function openTab(evt, tabName) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-link').forEach(l => l.classList.remove('active'));
+        document.getElementById(tabName).classList.add('active');
+        evt.currentTarget.classList.add('active');
+        if(tabName === 'manage') loadExperimentsList();
+    }
+
+    // Загрузка аналитики
+    // Обновленная функция загрузки аналитики
+    async function updateStats() {
+        try {
+            // Добавляем параметр девайса в запрос, если он выбран
+            const device = document.getElementById('deviceFilter').value;
+            const response = await fetch(`${API_URL}/analytics/${window.EXPERIMENT_NAME}?device=${device}`);
+            const data = await response.json();
+
+            document.getElementById('current-exp-title').innerText = `Текущий тест: ${window.EXPERIMENT_NAME}`;
+            
+            // Обновление цифр для карточек[cite: 3]
+            document.getElementById('statsA').innerText = data.variant_a.cr + "%";
+            document.getElementById('detailsA').innerText = `${data.variant_a.clicks} кликов / ${data.variant_a.views} показов`;
+
+            document.getElementById('statsB').innerText = data.variant_b.cr + "%";
+            document.getElementById('detailsB').innerText = `${data.variant_b.clicks} кликов / ${data.variant_b.views} показов`;
+
+            // --- НОВЫЙ БЛОК: БАЙЕСОВСКИЙ АНАЛИЗ ---
+            const probSpan = document.getElementById('prob-value');
+            const verdictSpan = document.getElementById('bayesian-verdict');
+            const bayesBlock = document.getElementById('bayesian-results');
+
+            if (data.bayesian) {
+                probSpan.innerText = data.bayesian.probability_b_better;
+                verdictSpan.innerText = data.bayesian.verdict;
+
+                // Меняем цвет блока в зависимости от успеха
+                if (data.bayesian.probability_b_better > 95) {
+                    bayesBlock.style.backgroundColor = "#d4edda"; // Зеленый (успех)
+                    verdictSpan.className = "text-success";
+                } else if (data.bayesian.probability_b_better < 5) {
+                    bayesBlock.style.backgroundColor = "#f8d7da"; // Красный (проигрыш)
+                    verdictSpan.className = "text-danger";
+                } else {
+                    bayesBlock.style.backgroundColor = "#f0f7ff"; // Голубой (нейтрально)
+                    verdictSpan.className = "text-muted";
+                }
+            }
+
+            // Статус классической значимости (частотный подход)
+            const badge = document.getElementById('status-badge');
+            // В новом JSON данные лежат в data.frequentist
+            if (data.frequentist.significant) {
+                badge.innerText = `Статистически значимо! p-value: ${data.frequentist.p_value}`;
+                badge.className = "bg-success-light";
+            } else {
+                badge.innerText = `Различия не значимы. p-value: ${data.frequentist.p_value}`;
+                badge.className = "bg-secondary-light";
+            }
+
+            updateChart(data);
+        } catch (error) {
+            console.error("Ошибка получения аналитики:", error);
+        }
+    }
+
+    // График
+    function updateChart(data) {
+        const ctx = document.getElementById('conversionChart').getContext('2d');
+        if (myChart) myChart.destroy();
+        
+        myChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: ['Вариант A', 'Вариант B'],
+                datasets: [{
+                    label: 'Conversion Rate (%)',
+                    data: [data.variant_a.cr, data.variant_b.cr],
+                    backgroundColor: ['#bdc3c7', '#3498db']
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: { y: { beginAtZero: true, max: 100 } }
+            }
+        });
+    }
+
+    // Управление тестами
+    async function loadExperimentsList() {
+    const res = await fetch(`${API_URL}/experiments`);
+    const list = await res.json();
+    const container = document.getElementById('experimentsList');
+    container.innerHTML = '<h5 class="mt-4">Список всех экспериментов</h5>';
+    
+    list.forEach(exp => {
+        container.innerHTML += `
+            <div class="exp-item p-3 mb-2 border rounded d-flex justify-content-between align-items-center bg-white">
+                <span><strong>${exp.name}</strong></span>
+                <div class="btn-group">
+                    <button class="btn btn-sm btn-primary" onclick="selectExp('${exp.name}')">Анализ</button>
+                    <button class="btn btn-sm btn-outline-success" onclick="exportCSV('${exp.name}')">📥 CSV</button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="deleteExp('${exp.name}')">🗑️</button>
+                </div>
+            </div>
+        `;
+    });
+}
+
+// Функция для полной очистки данных теста
+async function clearData(name) {
+    if (!confirm(`Вы уверены, что хотите удалить все события для теста "${name}"? Статистика обнулится.`)) return;
+    
+    const res = await fetch(`${API_URL}/experiments/${name}/clear`, { method: 'POST' });
+    if (res.ok) {
+        alert("Данные очищены");
+        if (window.EXPERIMENT_NAME === name) updateStats();
+    }
+}
+
+// Функция для удаления эксперимента
+async function deleteExp(name) {
+    if (!confirm(`Удалить эксперимент "${name}" навсегда?`)) return;
+    
+    try {
+        const res = await fetch(`${API_URL}/experiments/${encodeURIComponent(name)}`, { 
+            method: 'DELETE',
+            mode: 'cors', // Явно указываем режим
+            headers: {
+                'Accept': 'application/json',
+                'Content-Type': 'application/json'
+            }
+        });
+        
+        if (res.ok) {
+            alert("Эксперимент удален");
+            loadExperimentsList();
+        } else {
+            const errData = await res.json();
+            alert("Ошибка сервера: " + (errData.detail || "Не удалось удалить"));
+        }
+    } catch (e) {
+        console.error("Fetch error:", e);
+        alert("Ошибка сети: проверьте консоль браузера");
+    }
+}
+
+// Функция для экспорта
+function exportCSV(name) {
+    window.location.href = `${API_URL}/export/${name}`;
+}
+
+    function selectExp(name) {
+        window.EXPERIMENT_NAME = name;
+        document.querySelector('.tab-link').click(); // Возвращаемся на вкладку аналитики
+        updateStats();
+    }
+
+    async function createNewExperiment() {
+        const name = document.getElementById('newExpName').value;
+        if(!name) return;
+        await fetch(`${API_URL}/experiments`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name: name})
+        });
+        document.getElementById('newExpName').value = "";
+        loadExperimentsList();
+    }
+
+    async function calcDuration() {
+        const cr = document.getElementById('baseCR').value;
+        const mde = document.getElementById('targetMDE').value;
+        
+        const res = await fetch(`${API_URL}/calculate_sample_size?baseline_cr=${cr}&mde=${mde}`);
+        const data = await res.json();
+        
+        if(data.error) {
+            alert(data.error);
+            return;
+        }
+
+        document.getElementById('calc-result').classList.remove('d-none');
+        document.getElementById('res-per-var').innerText = data.sample_size_per_variant.toLocaleString();
+        document.getElementById('res-total').innerText = data.total_sample_size.toLocaleString();
+    }
+
+
+    // Инициализация
+    updateStats();
+</script>
+
+
+
+
+
+</body>
+</html>

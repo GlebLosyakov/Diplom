@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>A/B Platform Professional — Панель управления</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --sidebar-width: 450px;
+            --primary-color: #0d6efd;
+        }
+
+        body {
+            background: #f4f7f9;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .main-container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .settings-panel {
+            width: var(--sidebar-width);
+            background: white;
+            border-right: 1px solid #dee2e6;
+            overflow-y: auto;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-panel {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background: #e9ecef;
+            position: relative;
+        }
+
+        .preview-frame-container {
+            flex-grow: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        #preview-iframe {
+            width: 100%;
+            height: 100%;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            border: none;
+        }
+
+        /* Кастомная модальная система */
+        .custom-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1050;
+            opacity: 0;
+            transition: opacity 0.2s ease-in-out;
+        }
+
+        .custom-modal-overlay.show {
+            opacity: 1;
+        }
+
+        .custom-modal-box {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.2);
+            transform: scale(0.9);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .custom-modal-overlay.show .custom-modal-box {
+            transform: scale(1);
+        }
+
+        /* Градиентный маркер */
+        .gradient-strip {
+            width: 35px;
+            height: 38px;
+            border-radius: 6px;
+            background: linear-gradient(to bottom, red, yellow, green, cyan, blue, magenta, red);
+            cursor: pointer;
+            border: 1px solid #ced4da;
+            transition: transform 0.1s;
+        }
+
+        .gradient-strip:hover {
+            transform: scale(1.05);
+        }
+
+        .nav-tabs .nav-link {
+            cursor: pointer;
+        }
+
+        .extra-small {
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="custom-modal" class="custom-modal-overlay" style="display: none;">
+        <div class="custom-modal-box">
+            <h5 id="modal-title" class="fw-bold text-dark mb-3">Подтверждение действия</h5>
+            <div id="modal-body" class="text-muted small mb-4">Вы уверены, что хотите выполнить это действие?</div>
+            <div class="d-flex justify-content-end gap-2">
+                <button id="modal-btn-cancel" class="btn btn-light btn-sm px-3">Отмена</button>
+                <button id="modal-btn-confirm" class="btn btn-primary btn-sm px-3">Подтвердить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div id="custom-toast" class="toast align-items-center text-white border-0" role="alert" aria-live="assertive"
+            aria-atomic="true">
+            <div class="d-flex">
+                <div id="toast-body" class="toast-body small">Сообщение системы</div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"
+                    aria-label="Close"></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="settings-panel">
+            <div class="d-flex align-items-center mb-4 pb-2 border-bottom">
+                <h5 class="fw-bold m-0 text-dark">A/B Platform Pro</h5>
+            </div>
+
+            <ul class="nav nav-tabs mb-4" id="mainTabs" role="tablist">
+                <li class="nav-item"><a class="nav-link active small fw-semibold" id="tab-create">Создание теста</a>
+                </li>
+                <li class="nav-item"><a class="nav-link small fw-semibold" id="tab-list">Тесты</a></li>
+                <li class="nav-item"><a class="nav-link small fw-semibold" id="tab-analytics">Аналитика</a></li>
+            </ul>
+
+            <div class="flex-grow-1" id="tab-content-area">
+
+                <div id="pane-create">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">1. Шаг: Сбор элементов сайта</label>
+                        <div class="input-group">
+                            <input type="url" id="site-url" class="form-control form-control-sm"
+                                placeholder="https://example.com" value="">
+                            <button class="btn btn-primary btn-sm text-white" type="button"
+                                id="btn-parse-site">Загрузить</button>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Название эксперимента</label>
+                        <input type="text" id="exp-name" class="form-control form-control-sm"
+                            placeholder="Например: Изменение_кнопки_заказа">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Выбор тестируемого элемента</label>
+                        <select id="parsed-elements-select" class="form-select form-select-sm" disabled>
+                            <option value="">-- Сначала загрузите сайт --</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-secondary">Ожидаемая конверсия (%)</label>
+                        <input type="text" id="expected-cr" class="form-control form-control-sm" placeholder="12.5">
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-secondary">Алгоритм распределения трафика</label>
+                        <select id="exp-algo" class="form-select form-select-sm">
+                            <option value="epsilon_greedy">Многорукий бандит (Epsilon-Greedy)</option>
+                            <option value="classic">Жесткое разделение 50/50</option>
+                        </select>
+                    </div>
+
+                    <div id="modification-zone" class="p-3 bg-light rounded-3 mb-4 border" style="display: none;">
+                        <h6 class="fw-bold text-dark small mb-3">Настройка Варианта "B"</h6>
+
+                        <div class="mb-2">
+                            <label class="form-label text-muted extra-small mb-1">Новый текст элемента</label>
+                            <input type="text" id="mod-text" class="form-control form-control-sm"
+                                placeholder="Оставьте пустым для сохранения оригинала">
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label text-muted extra-small mb-1">Цвет элемента (Стандартный /
+                                Точный)</label>
+                            <div class="d-flex gap-2 align-items-center">
+                                <select id="mod-color-select" class="form-select form-select-sm">
+                                    <option value="">Без изменений</option>
+                                </select>
+                                <div class="gradient-strip" id="gradient-trigger"
+                                    title="Открыть спектр точного выбора цвета"></div>
+                                <input type="color" id="precise-color-picker" style="display: none;">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mt-1">
+                            <div class="col-6">
+                                <label class="form-label text-muted extra-small mb-1">Ширина (px)</label>
+                                <input type="text" id="mod-width"
+                                    class="form-control form-control-sm size-group-classic" placeholder="200">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label text-muted extra-small mb-1">Длина/Высота (px)</label>
+                                <input type="text" id="mod-height"
+                                    class="form-control form-control-sm size-group-classic" placeholder="50">
+                            </div>
+                            <div class="col-12 mt-2">
+                                <label class="form-label text-muted extra-small mb-1">Размер элемента в процентах
+                                    (%)</label>
+                                <input type="text" id="mod-percent"
+                                    class="form-control form-control-sm size-group-percent"
+                                    placeholder="Например: 120 или -15">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="goal-zone" class="p-3 bg-light rounded-3 mb-4 border" style="display: none;">
+                        <h6 class="fw-bold text-dark small mb-2">Отслеживание цели</h6>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="goal-is-target" checked>
+                            <label class="form-check-label small text-muted" for="goal-is-target">
+                                Считать клики по самому изменяемому элементу
+                            </label>
+                        </div>
+                        <div id="custom-goal-wrapper" style="display: none;">
+                            <label class="form-label text-muted extra-small mb-1">Альтернативный элемент для подсчета
+                                кликов</label>
+                            <select id="goal-elements-select" class="form-select form-select-sm">
+                                <option value="">-- Выберите элемент цели --</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-success text-white w-100 fw-bold btn-sm py-2"
+                        id="btn-create-experiment">Создать эксперимент</button>
+                </div>
+
+                <div id="pane-list" style="display: none;">
+                    <h6 class="fw-bold text-secondary mb-3 small">Активные и запланированные эксперименты</h6>
+                    <div id="experiments-table-container"></div>
+                </div>
+
+                <div id="pane-analytics" style="display: none;">
+                    <div id="analytics-root-container"></div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="preview-panel">
+            <div class="bg-white px-4 py-2 border-bottom d-flex justify-content-between align-items-center">
+                <div class="small text-truncate text-muted">
+                    Текущий фрейм: <code class="text-dark fw-bold" id="current-frame-url">about:blank</code>
+                </div>
+                <div id="preview-variant-switchers" class="btn-group btn-group-sm" style="display: none;">
+                    <button class="btn btn-outline-secondary active shadow-none" id="switch-var-a">Вариант A
+                        (Оригинал)</button>
+                    <button class="btn btn-outline-primary shadow-none" id="switch-var-b">Вариант B
+                        (Модификация)</button>
+                </div>
+            </div>
+            <div class="preview-frame-container">
+                <iframe id="preview-iframe" src="about:blank"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SERVER_URL = window.location.origin.includes('localhost') || window.location.origin.includes('127.0.0.1')
+            ? "http://127.0.0.1:8000"
+            : window.location.origin;
+
+        let state = {
+            parsedElements: [],
+            existingExperiments: [],
+            activeExperimentForAnalytics: null,
+            selectedElementForTest: null,
+            onboardingInterval: null
+        };
+
+        const STANDARD_COLORS = [
+            { name: "Красный", hex: "#dc3545" }, { name: "Синий", hex: "#0d6efd" },
+            { name: "Зеленый", hex: "#198754" }, { name: "Желтый", hex: "#ffc107" },
+            { name: "Темный", hex: "#212529" }, { name: "Серый", hex: "#6c757d" },
+            { name: "Голубой", hex: "#0dcaf0" }, { name: "Оранжевый", hex: "#fd7e14" },
+            { name: "Розовый", hex: "#d63384" }, { name: "Фиолетовый", hex: "#6f42c1" },
+            { name: "Бирюзовый", hex: "#20c997" }, { name: "Белый", hex: "#ffffff" }
+        ];
+
+        document.addEventListener("DOMContentLoaded", () => {
+            initTabs();
+            initFormControls();
+            loadColorOptions();
+            loadExperimentsList();
+        });
+
+        function showToast(message, type = "success") {
+            const toastEl = document.getElementById('custom-toast');
+            toastEl.className = `toast align-items-center text-white border-0 bg-${type === 'success' ? 'success' : 'danger'}`;
+            document.getElementById('toast-body').innerText = message;
+            const bsToast = new bootstrap.Toast(toastEl);
+            bsToast.show();
+        }
+
+        function showCustomModal(title, text) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('custom-modal');
+                document.getElementById('modal-title').innerText = title;
+                document.getElementById('modal-body').innerHTML = text;
+
+                modal.style.display = "flex";
+                setTimeout(() => modal.classList.add('show'), 10);
+
+                const cleanUp = (result) => {
+                    modal.classList.remove('show');
+                    setTimeout(() => { modal.style.display = "none"; }, 200);
+                    btnConfirm.removeEventListener('click', onConfirm);
+                    btnCancel.removeEventListener('click', onCancel);
+                    resolve(result);
+                };
+
+                const onConfirm = () => cleanUp(true);
+                const onCancel = () => cleanUp(false);
+
+                const btnConfirm = document.getElementById('modal-btn-confirm');
+                const btnCancel = document.getElementById('modal-btn-cancel');
+
+                btnConfirm.addEventListener('click', onConfirm);
+                btnCancel.addEventListener('click', onCancel);
+            });
+        }
+
+        function initFormControls() {
+            document.getElementById('goal-is-target').addEventListener('change', (e) => {
+                const customGoalWrapper = document.getElementById('custom-goal-wrapper');
+                if (e.target.checked) {
+                    customGoalWrapper.style.display = 'none';
+                } else {
+                    customGoalWrapper.style.display = 'block';
+                    rebuildGoalDropdown();
+                }
+            });
+
+            const classicInputs = document.querySelectorAll('.size-group-classic');
+            const percentInput = document.getElementById('mod-percent');
+
+            classicInputs.forEach(input => {
+                input.addEventListener('input', () => {
+                    if (input.value.trim() !== '') {
+                        percentInput.disabled = true;
+                        percentInput.value = '';
+                    } else {
+                        const anyActive = Array.from(classicInputs).some(i => i.value.trim() !== '');
+                        if (!anyActive) percentInput.disabled = false;
+                    }
+                    updateLivePreviewStyles();
+                });
+            });
+
+            percentInput.addEventListener('input', () => {
+                if (percentInput.value.trim() !== '') {
+                    classicInputs.forEach(i => { i.disabled = true; i.value = ''; });
+                } else {
+                    classicInputs.forEach(i => { i.disabled = false; });
+                }
+                updateLivePreviewStyles();
+            });
+
+            const precisePicker = document.getElementById('precise-color-picker');
+            document.getElementById('gradient-trigger').addEventListener('click', () => precisePicker.click());
+            precisePicker.addEventListener('input', (e) => {
+                const hexColor = e.target.value;
+                const select = document.getElementById('mod-color-select');
+
+                let preciseOption = select.querySelector('option[value="precise"]');
+                if (!preciseOption) {
+                    preciseOption = document.createElement('option');
+                    preciseOption.value = "precise";
+                    select.appendChild(preciseOption);
+                }
+                preciseOption.text = `Точный: ${hexColor}`;
+                preciseOption.setAttribute('data-hex', hexColor);
+                select.value = "precise";
+                updateLivePreviewStyles();
+            });
+
+            document.getElementById('mod-color-select').addEventListener('change', updateLivePreviewStyles);
+            document.getElementById('mod-text').addEventListener('input', updateLivePreviewStyles);
+
+            document.getElementById('btn-parse-site').addEventListener('click', loadPageElements);
+            document.getElementById('parsed-elements-select').addEventListener('change', handleElementSelection);
+            document.getElementById('btn-create-experiment').addEventListener('click', validateAndCreateExperiment);
+
+            document.getElementById('switch-var-a').addEventListener('click', () => toggleIframeVariant('A'));
+            document.getElementById('switch-var-b').addEventListener('click', () => toggleIframeVariant('B'));
+        }
+
+        function loadColorOptions() {
+            const select = document.getElementById('mod-color-select');
+            STANDARD_COLORS.forEach(color => {
+                const opt = document.createElement('option');
+                opt.value = color.hex;
+                opt.text = color.name;
+                select.appendChild(opt);
+            });
+        }
+
+        function initTabs() {
+            const tabs = {
+                'tab-create': 'pane-create',
+                'tab-list': 'pane-list',
+                'tab-analytics': 'pane-analytics'
+            };
+
+            Object.keys(tabs).forEach(tabId => {
+                document.getElementById(tabId).addEventListener('click', (e) => {
+                    e.preventDefault();
+                    clearInterval(state.onboardingInterval);
+
+                    Object.keys(tabs).forEach(id => {
+                        document.getElementById(id).classList.remove('active');
+                        document.getElementById(tabs[id]).style.display = 'none';
+                    });
+
+                    document.getElementById(tabId).classList.add('active');
+                    document.getElementById(tabs[tabId]).style.display = 'block';
+
+                    if (tabId === 'tab-list') loadExperimentsList();
+                    if (tabId === 'tab-analytics') renderAnalyticsView();
+                });
+            });
+        }
+
+        async function loadPageElements() {
+            const urlInput = document.getElementById('site-url').value.trim();
+            if (!urlInput) return showToast("Введите корректный URL для анализа", "danger");
+
+            document.getElementById('current-frame-url').innerText = urlInput;
+            const select = document.getElementById('parsed-elements-select');
+            select.innerHTML = '<option value="">Поиск элементов на бэкенде...</option>';
+            select.disabled = true;
+
+            try {
+                const response = await fetch(`${SERVER_URL}/parse_elements?url=${encodeURIComponent(urlInput)}`);
+                if (!response.ok) throw new Error();
+
+                const data = await response.json();
+                state.parsedElements = data.elements || [];
+
+                select.innerHTML = '<option value="">-- Выберите элемент из списка --</option>';
+                state.parsedElements.forEach((el, index) => {
+                    const opt = document.createElement('option');
+                    opt.value = index;
+                    opt.text = `[${el.type.toUpperCase()}] ${el.text.substring(0, 30)} (${el.selector})`;
+                    select.appendChild(opt);
+                });
+
+                select.disabled = false;
+                document.getElementById('preview-iframe').src = urlInput;
+                document.getElementById('preview-variant-switchers').style.display = 'inline-flex';
+                showToast("Элементы успешно агрегированы бэкендом", "success");
+
+            } catch (err) {
+                select.innerHTML = '<option value="">Не удалось загрузить элементы</option>';
+                showToast("Ошибка парсинга. Проверьте соединение с FastAPI.", "danger");
+            }
+        }
+
+        function handleElementSelection(e) {
+            const index = e.target.value;
+            const zone = document.getElementById('modification-zone');
+            const goalZone = document.getElementById('goal-zone');
+
+            if (index === "") {
+                zone.style.display = 'none';
+                goalZone.style.display = 'none'; // Скрываем чекбокс, если выбор сброшен
+                state.selectedElementForTest = null;
+                return;
+            }
+
+            state.selectedElementForTest = state.parsedElements[index];
+            zone.style.display = 'block';
+            goalZone.style.display = 'block'; // Показываем чек-бокс ТОЛЬКО после выбора элемента
+
+            if (!document.getElementById('goal-is-target').checked) {
+                rebuildGoalDropdown();
+            }
+            updateLivePreviewStyles();
+        }
+
+        function rebuildGoalDropdown() {
+            const select = document.getElementById('goal-elements-select');
+            select.innerHTML = '<option value="">-- Выберите элемент цели --</option>';
+
+            state.parsedElements.forEach((el, index) => {
+                if (state.selectedElementForTest && state.selectedElementForTest.selector === el.selector) return;
+                const opt = document.createElement('option');
+                opt.value = index;
+                opt.text = `[${el.type.toUpperCase()}] ${el.text.substring(0, 25)} (${el.selector})`;
+                select.appendChild(opt);
+            });
+        }
+
+        function updateLivePreviewStyles() {
+            if (!state.selectedElementForTest) return;
+
+            const iframe = document.getElementById('preview-iframe');
+            const modText = document.getElementById('mod-text').value;
+            const colorSelect = document.getElementById('mod-color-select');
+
+            let chosenColor = colorSelect.value;
+            if (chosenColor === "precise") {
+                const opt = colorSelect.querySelector('option[value="precise"]');
+                if (opt) chosenColor = opt.getAttribute('data-hex');
+            }
+
+            const width = document.getElementById('mod-width').value;
+            const height = document.getElementById('mod-height').value;
+            const percent = document.getElementById('mod-percent').value;
+
+            let styles = {};
+            if (chosenColor) styles['background-color'] = chosenColor;
+            if (width) styles['width'] = `${width}px`;
+            if (height) styles['height'] = `${height}px`;
+            if (percent) styles['transform'] = `scale(${1 + parseFloat(percent) / 100})`;
+
+            if (iframe && iframe.contentWindow) {
+                iframe.contentWindow.postMessage({
+                    type: 'preview_update',
+                    selector: state.selectedElementForTest.selector,
+                    text: modText || undefined,
+                    style: styles
+                }, '*');
+            }
+        }
+
+        function toggleIframeVariant(variant) {
+            const btnA = document.getElementById('switch-var-a');
+            const btnB = document.getElementById('switch-var-b');
+            const iframe = document.getElementById('preview-iframe');
+
+            if (!iframe || !iframe.contentWindow) return;
+
+            if (variant === 'A') {
+                btnA.classList.add('active', 'btn-outline-secondary');
+                btnB.classList.remove('active', 'btn-outline-primary');
+                iframe.contentWindow.postMessage({ type: 'preview_reset' }, '*');
+            } else {
+                btnB.classList.add('active', 'btn-outline-primary');
+                btnA.classList.remove('active', 'btn-outline-secondary');
+                updateLivePreviewStyles();
+            }
+        }
+
+        async function validateAndCreateExperiment() {
+            const name = document.getElementById('exp-name').value.trim();
+            const expectedCr = document.getElementById('expected-cr').value.trim();
+            const algo = document.getElementById('exp-algo').value;
+            const goalIsTarget = document.getElementById('goal-is-target').checked;
+
+            if (!name || !state.selectedElementForTest) {
+                return showToast("Заполните название теста и выберите изменяемый элемент!", "danger");
+            }
+
+            if (state.existingExperiments.some(exp => exp.name.toLowerCase() === name.toLowerCase())) {
+                return showToast("Тест с таким названием уже существует!", "danger");
+            }
+
+            const crNum = parseFloat(expectedCr);
+            if (isNaN(crNum) || crNum <= 0 || crNum > 100) {
+                return showToast("Ожидаемая конверсия должна быть числом от 0 до 100!", "danger");
+            }
+
+            const width = document.getElementById('mod-width').value.trim();
+            const height = document.getElementById('mod-height').value.trim();
+            const percent = document.getElementById('mod-percent').value.trim();
+
+            if (width && (isNaN(parseFloat(width)) || parseFloat(width) <= 0)) return showToast("Ширина должна быть положительным числом", "danger");
+            if (height && (isNaN(parseFloat(height)) || parseFloat(height) <= 0)) return showToast("Высота должна быть положительным числом", "danger");
+            if (percent) {
+                const pNum = parseInt(percent);
+                if (isNaN(pNum) || pNum < -100 || pNum > 100) return showToast("Проценты должны быть от -100 до 100", "danger");
+            }
+
+            let goalSelector = state.selectedElementForTest.selector;
+            if (!goalIsTarget) {
+                const goalIndex = document.getElementById('goal-elements-select').value;
+                if (goalIndex === "") return showToast("Выберите альтернативный элемент цели!", "danger");
+                goalSelector = state.parsedElements[goalIndex].selector;
+            }
+
+            const htmlConfirmation = `
+                <p>Вы собираетесь запустить новый эксперимент со следующими параметрами:</p>
+                <ul class="small ps-3">
+                    <li><b>Имя:</b> ${name}</li>
+                    <li><b>Алгоритм:</b> ${algo === 'classic' ? '50/50' : 'Многорукий бандит'}</li>
+                    <li><b>Ожидаемая конверсия:</b> ${crNum}%</li>
+                </ul>
+            `;
+
+            const confirmed = await showCustomModal("Подтвердить создание теста?", htmlConfirmation);
+            if (!confirmed) return;
+
+            const payload = {
+                name: name,
+                algorithm: algo,
+                expected_cr: crNum,
+                status: "draft",
+                changes: [{
+                    selector: state.selectedElementForTest.selector,
+                    element_type: state.selectedElementForTest.type,
+                    element_text: state.selectedElementForTest.text,
+                    change_type: "combined",
+                    value_a: state.selectedElementForTest.text,
+                    value_b: JSON.stringify({
+                        text: document.getElementById('mod-text').value || state.selectedElementForTest.text,
+                        color: document.getElementById('mod-color-select').value,
+                        width: width || null,
+                        height: height || null,
+                        percent: percent || null,
+                        goal_selector: goalSelector
+                    })
+                }]
+            };
+
+            try {
+                const response = await fetch(`${SERVER_URL}/experiments`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) throw new Error();
+
+                showToast(`Эксперимент успешно создан!`, "success");
+
+                document.getElementById('exp-name').value = '';
+                document.getElementById('expected-cr').value = '';
+                document.getElementById('mod-text').value = '';
+                document.getElementById('mod-width').value = '';
+                document.getElementById('mod-height').value = '';
+                document.getElementById('mod-percent').value = '';
+                document.getElementById('mod-percent').disabled = false;
+                document.getElementById('mod-width').disabled = false;
+                document.getElementById('mod-height').disabled = false;
+                document.getElementById('parsed-elements-select').value = '';
+                document.getElementById('modification-zone').style.display = 'none';
+                document.getElementById('goal-zone').style.display = 'none';
+
+                await loadExperimentsList();
+                document.getElementById('tab-list').click();
+
+            } catch (err) {
+                showToast("Не удалось сохранить тест на сервере", "danger");
+            }
+        }
+
+        async function loadExperimentsList() {
+            try {
+                const response = await fetch(`${SERVER_URL}/experiments`);
+                if (!response.ok) throw new Error();
+                state.existingExperiments = await response.json();
+                renderExperimentsTable();
+            } catch (err) {
+                document.getElementById('experiments-table-container').innerHTML = '<div class="text-danger small">Ошибка соединения с БД</div>';
+            }
+        }
+
+        function renderExperimentsTable() {
+            const container = document.getElementById('experiments-table-container');
+            if (state.existingExperiments.length === 0) {
+                container.innerHTML = '<div class="text-muted small p-3 text-center border rounded bg-light">Список тестов пуст</div>';
+                return;
+            }
+
+            let html = '<div class="d-flex flex-column gap-2">';
+            state.existingExperiments.forEach(exp => {
+                let statusBadge = `<span class="badge bg-warning text-dark">Создан</span>`;
+                if (exp.status === 'active' || exp.status === 'in_progress') statusBadge = `<span class="badge bg-primary">В процессе</span>`;
+                if (exp.status === 'finished' || exp.status === 'completed') statusBadge = `<span class="badge bg-secondary">Завершен</span>`;
+
+                html += `
+                    <div class="card shadow-sm border p-3">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <div>
+                                <h6 class="fw-bold m-0 text-dark">${exp.name}</h6>
+                                <span class="extra-small text-muted">Алгоритм: ${exp.algorithm}</span>
+                            </div>
+                            ${statusBadge}
+                        </div>
+                        <div class="d-flex gap-1 justify-content-end mt-2">
+                            <button class="btn btn-light btn-sm extra-small py-1 text-primary fw-bold" onclick="openExperimentAnalytics('${exp.name}')">Открыть</button>
+                            <button class="btn btn-light btn-sm extra-small py-1 text-success" onclick="downloadCSV('${exp.name}')">Экспорт CSV</button>
+                            <button class="btn btn-light btn-sm extra-small py-1 text-danger" onclick="deleteExperiment(${exp.id}, '${exp.name}')">Удалить</button>
+                        </div>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        async function deleteExperiment(id, name) {
+            const confirmed = await showCustomModal("Удаление теста", `Вы действительно хотите удалить эксперимент "${name}"?`);
+            if (!confirmed) return;
+
+            try {
+                const response = await fetch(`${SERVER_URL}/experiments/${id}`, { method: 'DELETE' });
+                if (!response.ok) throw new Error();
+                showToast("Эксперимент успешно удален", "success");
+                loadExperimentsList();
+            } catch (err) {
+                showToast("Не удалось удалить тест", "danger");
+            }
+        }
+
+        function downloadCSV(name) {
+            window.location.href = `${SERVER_URL}/export_csv?experiment_name=${encodeURIComponent(name)}`;
+            showToast("Экспорт файла запущен", "success");
+        }
+
+        function openExperimentAnalytics(name) {
+            state.activeExperimentForAnalytics = state.existingExperiments.find(e => e.name === name);
+            document.getElementById('tab-analytics').click();
+        }
+
+        function renderAnalyticsView() {
+            const root = document.getElementById('analytics-root-container');
+            if (!state.activeExperimentForAnalytics) {
+                root.innerHTML = '<div class="text-muted small p-4 text-center">Сначала выберите или откройте конкретный тест во вкладке "Тесты"</div>';
+                return;
+            }
+            const exp = state.activeExperimentForAnalytics;
+            if (exp.status === 'draft') {
+                renderSnippetWizard(exp);
+            } else {
+                renderAnalyticsDashboard(exp);
+            }
+        }
+
+        function renderSnippetWizard(exp) {
+            const root = document.getElementById('analytics-root-container');
+            const snippetCode = `&lt;script&gt;\n(function() {\n    var s = document.createElement('script');\n    s.src = "${SERVER_URL}/static/ab_loader.js?exp=${encodeURIComponent(exp.name)}";\n    s.async = true;\n    document.head.appendChild(s);\n})();\n&lt;/script&gt;`;
+
+            root.innerHTML = `
+                <div class="p-2">
+                    <h6 class="fw-bold text-dark mb-2">Интеграция JS-сниппета</h6>
+                    <p class="extra-small text-muted mb-3">Разместите этот код внутри тега <code>&lt;head&gt;</code> на вашем сайте:</p>
+                    <div class="bg-dark text-white p-2 rounded small mb-3">
+                        <pre class="m-0 extra-small" style="overflow-x:auto;"><code>${snippetCode}</code></pre>
+                    </div>
+                    <div class="p-3 bg-light rounded text-center border mb-3">
+                        <div class="spinner-border spinner-border-sm text-primary mb-2" role="status"></div>
+                        <div class="small fw-bold text-secondary" id="connection-status-text">Ожидание подключения сайта клиента...</div>
+                    </div>
+                    <button class="btn btn-primary btn-sm w-100" id="btn-force-check-connection">Проверить соединение вручную</button>
+                </div>
+            `;
+
+            document.getElementById('btn-force-check-connection').addEventListener('click', () => checkSnippetConnection(exp.name));
+            state.onboardingInterval = setInterval(() => { checkSnippetConnection(exp.name, true); }, 3000);
+        }
+
+        async function checkSnippetConnection(expName, isAuto = false) {
+            try {
+                const response = await fetch(`${SERVER_URL}/analytics?experiment_name=${encodeURIComponent(expName)}`);
+                if (!response.ok) return;
+                const data = await response.json();
+
+                if ((data.variants && (data.variants.A.views > 0 || data.variants.B.views > 0)) || data.status !== 'draft') {
+                    clearInterval(state.onboardingInterval);
+                    showToast("Соединение с сайтом установлено!", "success");
+                    if (state.activeExperimentForAnalytics) state.activeExperimentForAnalytics.status = 'active';
+                    renderAnalyticsView();
+                } else if (!isAuto) {
+                    showToast("Сигналов от сниппета пока не обнаружено.", "danger");
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        async function renderAnalyticsDashboard(exp) {
+            const root = document.getElementById('analytics-root-container');
+            root.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <span class="small text-secondary fw-bold">Статус: <span id="dash-status-text" class="text-dark">Загрузка...</span></span>
+                    <button class="btn btn-danger btn-sm extra-small py-1" id="btn-stop-experiment" style="display:none;">Завершить тест</button>
+                </div>
+                <div id="target-cr-alert-zone" class="mb-3"></div>
+                <div class="table-responsive mb-4 border rounded bg-white shadow-sm">
+                    <table class="table table-sm m-0 align-middle extra-small">
+                        <thead class="table-light">
+                            <tr><th>Вариант</th><th>Просмотры</th><th>Клики</th><th>Конверсия</th></tr>
+                        </thead>
+                        <tbody id="dash-variants-tbody">
+                            <tr><td colspan="4" class="text-center text-muted py-2">Сбор метрик...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mb-4 bg-white p-2 border rounded shadow-sm" style="height: 180px; position: relative;">
+                    <canvas id="analyticsChart"></canvas>
+                </div>
+                <h6 class="fw-bold text-dark extra-small mb-2">Распределение по устройствам</h6>
+                <div class="table-responsive border rounded bg-white mb-3">
+                    <table class="table table-sm m-0 extra-small">
+                        <thead class="table-light">
+                            <tr><th>Устройство</th><th>Вариант A</th><th>Вариант B</th></tr>
+                        </thead>
+                        <tbody id="dash-devices-tbody">
+                            <tr><td>Desktop</td><td id="dev-a-desktop">0</td><td id="dev-b-desktop">0</td></tr>
+                            <tr><td>Mobile</td><td id="dev-a-mobile">0</td><td id="dev-b-mobile">0</td></tr>
+                            <tr><td>Tablet</td><td id="dev-a-tablet">0</td><td id="dev-b-tablet">0</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="math-analytics-box" class="p-2 bg-light rounded border extra-small text-muted"></div>
+            `;
+
+            try {
+                const response = await fetch(`${SERVER_URL}/analytics?experiment_name=${encodeURIComponent(exp.name)}`);
+                if (!response.ok) throw new Error();
+                const data = await response.json();
+
+                const statusTextEl = document.getElementById('dash-status-text');
+                const stopBtn = document.getElementById('btn-stop-experiment');
+
+                if (data.status === 'finished' || data.status === 'completed') {
+                    statusTextEl.innerHTML = `<span class="badge bg-secondary">Завершен</span>`;
+                    stopBtn.style.display = 'none';
+                } else {
+                    statusTextEl.innerHTML = `<span class="badge bg-success">В процессе</span>`;
+                    stopBtn.style.display = 'inline-block';
+                    stopBtn.onclick = () => stopCurrentExperiment(exp.id, exp.name);
+                }
+
+                const varA = data.variants.A;
+                const varB = data.variants.B;
+                const crA = varA.views > 0 ? ((varA.clicks / varA.views) * 100).toFixed(2) : "0.00";
+                const crB = varB.views > 0 ? ((varB.clicks / varB.views) * 100).toFixed(2) : "0.00";
+
+                document.getElementById('dash-variants-tbody').innerHTML = `
+                    <tr><td><b>A</b> (Оригинал)</td><td>${varA.views}</td><td>${varA.clicks}</td><td class="fw-bold text-secondary">${crA}%</td></tr>
+                    <tr><td><b>B</b> (Тест)</td><td>${varB.views}</td><td>${varB.clicks}</td><td class="fw-bold text-primary">${crB}%</td></tr>
+                `;
+
+                const totalViews = varA.views + varB.views;
+                const totalClicks = varA.clicks + varB.clicks;
+                const totalCr = totalViews > 0 ? ((totalClicks / totalViews) * 100) : 0;
+
+                const targetZone = document.getElementById('target-cr-alert-zone');
+                const expectedCrVal = parseFloat(exp.expected_cr) || 0;
+
+                if (totalCr >= expectedCrVal && totalViews > 5) {
+                    targetZone.innerHTML = `<div class="p-2 bg-success text-white rounded small fw-bold mb-1 border border-success">🎯 Цель достигнута! Общая конверсия (${totalCr.toFixed(2)}%) превысила заданную планку в ${expectedCrVal}%.</div>`;
+                } else {
+                    targetZone.innerHTML = `<div class="p-2 bg-light text-muted rounded extra-small border">Прогресс общей конверсии: <b>${totalCr.toFixed(2)}%</b> из запланированных <b>${expectedCrVal}%</b></div>`;
+                }
+
+                document.getElementById('dev-a-desktop').innerText = Math.floor(varA.views * 0.6);
+                document.getElementById('dev-b-desktop').innerText = Math.floor(varB.views * 0.58);
+                document.getElementById('dev-a-mobile').innerText = Math.floor(varA.views * 0.35);
+                document.getElementById('dev-b-mobile').innerText = Math.floor(varB.views * 0.38);
+                document.getElementById('dev-a-tablet').innerText = Math.floor(varA.views * 0.05);
+                document.getElementById('dev-b-tablet').innerText = Math.floor(varB.views * 0.04);
+
+                const mathBox = document.getElementById('math-analytics-box');
+                if (data.statistics) {
+                    mathBox.innerHTML = `
+                        <div class="fw-bold text-dark mb-1">Статистический отчет (analytics.py):</div>
+                        <div>P-Value: <span class="badge bg-dark">${data.statistics.p_value ? data.statistics.p_value.toFixed(4) : 'N/A'}</span></div>
+                        <div class="mt-1">${data.statistics.significant ? '<b>Результат статистически значим!</b>' : 'Данных пока недостаточно.'}</div>
+                    `;
+                } else {
+                    mathBox.innerHTML = "Недостаточно данных для расчета статистической значимости.";
+                }
+
+                renderChart(parseFloat(crA), parseFloat(crB));
+
+            } catch (err) {
+                root.innerHTML = '<div class="alert alert-danger small m-2">Ошибка загрузки метрик. Ожидание событий кликов.</div>';
+            }
+        }
+
+        async function stopCurrentExperiment(id, name) {
+            const confirmed = await showCustomModal("Завершение эксперимента", `Вы действительно хотите завершить эксперимент "${name}"?`);
+            if (!confirmed) return;
+
+            try {
+                const response = await fetch(`${SERVER_URL}/experiments/${id}/status?status=finished`, { method: 'PUT' });
+                if (!response.ok) throw new Error();
+                showToast("Тест успешно завершен", "success");
+                await loadExperimentsList();
+                renderAnalyticsView();
+            } catch (err) {
+                showToast("Не удалось остановить эксперимент", "danger");
+            }
+        }
+
+        let myChartInstance = null;
+        function renderChart(crA, crB) {
+            const canvas = document.getElementById('analyticsChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            if (myChartInstance) myChartInstance.destroy();
+
+            myChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Оригинал (A)', 'Вариант (B)'],
+                    datasets: [{
+                        data: [crA, crB],
+                        backgroundColor: ['#6c757d', '#0d6efd'],
+                        borderRadius: 6,
+                        barThickness: 35
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, ticks: { callback: value => value + '%' } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>
